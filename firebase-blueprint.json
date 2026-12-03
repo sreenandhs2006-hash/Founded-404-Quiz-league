@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A player or admin in the quiz league.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["player", "admin"] },
+        "cumulativeScore": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["email", "role", "cumulativeScore", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Marker document for admin privilege.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "addedAt": { "type": "string" }
+      },
+      "required": ["email", "addedAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "A daily set of questions, identified by its date string (e.g. YYYY-MM-DD)",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "title": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["date", "title", "isActive", "createdAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "A single question in a daily quiz.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "order": { "type": "number" },
+        "type": { "type": "string" },
+        "correctAnswers": { 
+          "type": "array",
+          "description": "List of valid answers, max 10. All strings.",
+          "items": { "type": "string" }
+        },
+        "points": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["text", "order", "type", "correctAnswers", "points", "createdAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "A user's submission for a single quiz day.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizId": { "type": "string" },
+        "score": { "type": "number" },
+        "answers": { "type": "object" }, 
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "quizId", "score", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles."
+    },
+    "admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Stores admin privileges mapping."
+    },
+    "quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/Quiz" },
+      "description": "Stores daily quizzes. ID is typically YYYY-MM-DD."
+    },
+    "quizzes/{quizId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Stores individual questions for a daily quiz."
+    },
+    "quizzes/{quizId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Stores user submissions for a given quiz."
+    }
+  }
+}

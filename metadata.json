@@ -1,0 +1,6 @@
+{
+  "name": "Founded 404 - Quiz League",
+  "description": "A monthly long quiz league from June 8th to July 5th with daily questions and a leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

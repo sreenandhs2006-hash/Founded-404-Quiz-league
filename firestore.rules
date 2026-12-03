@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+
+    // -- PRIMITIVES --
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || 
+        request.auth.token.email in ['sreenandh.s2006@gmail.com', 'sharonvarghese175@gmail.com', 'adithyadasu47@gmail.com', 'ksayanth44@gmail.com', 'quizsaga112@gmail.com']
+      );
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // -- VALIDATION BLUEPRINTS --
+    function isValidUser(data) {
+      return data.email is string && data.email.size() <= 256 &&
+             data.role is string && (data.role == 'player' || data.role == 'admin') &&
+             data.cumulativeScore is number &&
+             data.createdAt is timestamp &&
+             (!data.keys().hasAny(['mobile']) || data.mobile is string) &&
+             (!data.keys().hasAny(['profileSetupCompleted']) || data.profileSetupCompleted is bool) &&
+             (!data.keys().hasAny(['cumulativeTime']) || data.cumulativeTime is number);
+    }
+    
+    function isValidQuiz(data) {
+      return data.keys().hasAll(['date', 'title', 'isActive', 'createdAt']) &&
+             data.date is string && data.date.size() <= 64 &&
+             data.title is string && data.title.size() <= 256 &&
+             data.isActive is bool &&
+             data.createdAt is timestamp;
+    }
+    
+    function isValidQuestion(data) {
+      return data.keys().hasAll(['text', 'order', 'type', 'correctAnswers', 'points', 'createdAt']) &&
+             data.text is string && data.text.size() <= 1024 &&
+             data.order is number &&
+             data.type is string && data.type.size() <= 64 &&
+             data.correctAnswers is list && data.correctAnswers.size() <= 10 &&
+             (data.correctAnswers.size() == 0 || data.correctAnswers[0] is string) &&
+             data.points is number &&
+             data.createdAt is timestamp &&
+             (!data.keys().hasAny(['imageUrl']) || data.imageUrl is string) &&
+             (!data.keys().hasAny(['letterPattern']) || data.letterPattern is string);
+    }
+    
+    function isValidSubmission(data) {
+      return data.keys().hasAll(['userId', 'quizId', 'score', 'createdAt']) &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.quizId is string && data.quizId.size() <= 128 &&
+             data.score is number &&
+             data.createdAt is timestamp &&
+             (!data.keys().hasAny(['timeTaken']) || data.timeTaken is number) &&
+             (!data.keys().hasAny(['answers']) || data.answers is map);
+    }
+
+    // -- COLLECTIONS --
+    
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    
+    match /admins/{adminId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.token.email in ["sreenandh.s2006@gmail.com", "sharonvarghese175@gmail.com", "adithyadasu47@gmail.com", "ksayanth44@gmail.com", "quizsaga112@gmail.com"] && request.auth.uid == adminId; 
+    }
+    
+    match /quizzes/{quizId} {
+      allow read: if true;
+      allow write: if isAdmin();
+      
+      match /questions/{questionId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+      
+      match /submissions/{submissionId} {
+        allow read: if true;
+        allow write: if true;
+      }
+    }
+  }
+}
